@@ -402,7 +402,7 @@
 
         /* ===== FORMULÁRIO ===== */
         .form-container {
-            max-width: 700px;
+            max-width: 800px;
             background: rgba(255, 255, 255, 0.02);
             border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 1.2rem;
@@ -458,6 +458,90 @@
         .form-container .form-group select option {
             background: #0a0a0a;
             color: #ffffff;
+        }
+
+        /* ===== TAMANHOS E QUANTIDADES ===== */
+        .sizes-container {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 1rem;
+            padding: 1rem;
+        }
+
+        .sizes-container .size-row {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            margin-bottom: 0.6rem;
+        }
+
+        .sizes-container .size-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .sizes-container .size-row select {
+            flex: 1;
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffffff;
+            font-family: "Inter", sans-serif;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .sizes-container .size-row input {
+            flex: 0.6;
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffffff;
+            font-family: "Inter", sans-serif;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .sizes-container .size-row input:focus,
+        .sizes-container .size-row select:focus {
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sizes-container .size-row .remove-size {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.2rem 0.4rem;
+            transition: 0.3s;
+            border-radius: 6px;
+        }
+
+        .sizes-container .size-row .remove-size:hover {
+            color: #ff4444;
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .btn-add-size {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.4);
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            border: 1px dashed rgba(255, 255, 255, 0.08);
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: "Inter", sans-serif;
+            margin-top: 0.5rem;
+        }
+
+        .btn-add-size:hover {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.02);
         }
 
         /* ===== UPLOAD ===== */
@@ -705,6 +789,15 @@
                 width: 60px;
                 height: 60px;
             }
+            .sizes-container .size-row {
+                flex-wrap: wrap;
+            }
+            .sizes-container .size-row select {
+                flex: 1 1 100%;
+            }
+            .sizes-container .size-row input {
+                flex: 1 1 60%;
+            }
         }
 
         @media (max-width: 480px) {
@@ -891,6 +984,7 @@
                             <th>Produto</th>
                             <th>Categoria</th>
                             <th>Preço</th>
+                            <th>Tamanhos</th>
                             <th>Status</th>
                             <th style="text-align:right;">Ações</th>
                         </tr>
@@ -914,13 +1008,38 @@
                         <label>Categoria *</label>
                         <select id="prodCategory" required>
                             <option value="">Selecione...</option>
-                            <!-- Categorias carregadas via JavaScript -->
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Preço (MZN) *</label>
                         <input type="number" id="prodPrice" placeholder="Ex: 2500" required />
                     </div>
+
+                    <!-- ===== TAMANHOS E QUANTIDADES ===== -->
+                    <div class="form-group">
+                        <label>Tamanhos e Quantidades</label>
+                        <div class="sizes-container" id="sizesContainer">
+                            <div class="size-row" data-index="0">
+                                <select class="size-select">
+                                    <option value="S">S</option>
+                                    <option value="S-M">S-M</option>
+                                    <option value="M" selected>M</option>
+                                    <option value="M-L">M-L</option>
+                                    <option value="L">L</option>
+                                    <option value="L-X">L-X</option>
+                                    <option value="X">X</option>
+                                    <option value="X-XS">X-XS</option>
+                                    <option value="XS">XS</option>
+                        </option>
+                                <input type="number" class="size-qty" placeholder="Qtd" value="0" min="0" />
+                                <button type="button" class="remove-size" onclick="removerTamanho(this)"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-add-size" onclick="adicionarTamanho()">
+                            <i class="fas fa-plus"></i> Adicionar tamanho
+                        </button>
+                    </div>
+
                     <div class="form-group">
                         <label>Upload de Imagens *</label>
                         <div class="upload-area" id="uploadArea">
@@ -931,6 +1050,7 @@
                         </div>
                         <div class="image-preview-container" id="imagePreviewContainer"></div>
                     </div>
+
                     <div class="form-group">
                         <label>Tipo</label>
                         <input type="text" id="prodType" placeholder="Ex: Hoodie, T-Shirt, Boné" />
@@ -958,6 +1078,7 @@
                             <option value="false">Não</option>
                         </select>
                     </div>
+
                     <div class="form-actions">
                         <button type="submit" class="btn-submit" id="submitBtn">Salvar Produto</button>
                         <button type="reset" class="btn-submit-secondary" id="resetFormBtn">Limpar</button>
@@ -1112,6 +1233,74 @@
         }
 
         // ============================================================
+        // TAMANHOS E QUANTIDADES
+        // ============================================================
+        function adicionarTamanho(tamanho = 'M', quantidade = 0) {
+            const container = document.getElementById('sizesContainer');
+            const index = container.children.length;
+
+            const row = document.createElement('div');
+            row.className = 'size-row';
+            row.dataset.index = index;
+            row.innerHTML = `
+                        <select class="size-select">
+                            <option value="PP" ${tamanho === 'PP' ? 'selected' : ''}>PP</option>
+                            <option value="P" ${tamanho === 'P' ? 'selected' : ''}>P</option>
+                            <option value="M" ${tamanho === 'M' ? 'selected' : ''}>M</option>
+                            <option value="G" ${tamanho === 'G' ? 'selected' : ''}>G</option>
+                            <option value="GG" ${tamanho === 'GG' ? 'selected' : ''}>GG</option>
+                            <option value="XGG" ${tamanho === 'XGG' ? 'selected' : ''}>XGG</option>
+                            <option value="34" ${tamanho === '34' ? 'selected' : ''}>34</option>
+                            <option value="36" ${tamanho === '36' ? 'selected' : ''}>36</option>
+                            <option value="38" ${tamanho === '38' ? 'selected' : ''}>38</option>
+                            <option value="40" ${tamanho === '40' ? 'selected' : ''}>40</option>
+                            <option value="42" ${tamanho === '42' ? 'selected' : ''}>42</option>
+                            <option value="44" ${tamanho === '44' ? 'selected' : ''}>44</option>
+                            <option value="46" ${tamanho === '46' ? 'selected' : ''}>46</option>
+                            <option value="Único" ${tamanho === 'Único' ? 'selected' : ''}>Único</option>
+                        </select>
+                        <input type="number" class="size-qty" placeholder="Qtd" value="${quantidade}" min="0" />
+                        <button type="button" class="remove-size" onclick="removerTamanho(this)"><i class="fas fa-times"></i></button>
+                    `;
+            container.appendChild(row);
+        }
+
+        function removerTamanho(btn) {
+            const container = document.getElementById('sizesContainer');
+            if (container.children.length <= 1) {
+                alert('Deve ter pelo menos um tamanho.');
+                return;
+            }
+            btn.closest('.size-row').remove();
+        }
+
+        function getTamanhos() {
+            const rows = document.querySelectorAll('#sizesContainer .size-row');
+            const sizes = [];
+            rows.forEach(row => {
+                const tamanho = row.querySelector('.size-select').value;
+                const quantidade = parseInt(row.querySelector('.size-qty').value) || 0;
+                sizes.push({ tamanho, quantidade });
+            });
+            return sizes;
+        }
+
+        function setTamanhos(sizes) {
+            // Limpar e recriar
+            const container = document.getElementById('sizesContainer');
+            container.innerHTML = '';
+
+            if (!sizes || sizes.length === 0) {
+                adicionarTamanho('M', 0);
+                return;
+            }
+
+            sizes.forEach(s => {
+                adicionarTamanho(s.tamanho, s.quantidade);
+            });
+        }
+
+        // ============================================================
         // UPLOAD DE IMAGENS
         // ============================================================
         const uploadArea = document.getElementById('uploadArea');
@@ -1189,7 +1378,6 @@
 
                 categorias = data || [];
 
-                // Atualizar select de categorias no formulário
                 const select = document.getElementById('prodCategory');
                 if (select) {
                     select.innerHTML = '<option value="">Selecione...</option>';
@@ -1202,7 +1390,6 @@
                 updateCounts();
             } catch (error) {
                 console.error('Erro ao carregar categorias:', error);
-                // Se não houver categorias, usar as padrão
                 if (categorias.length === 0) {
                     categorias = [
                         { id: 1, nome: 'Hoodie' },
@@ -1233,7 +1420,6 @@
                     renderCategories();
                     updateCounts();
 
-                    // Atualizar select
                     const select = document.getElementById('prodCategory');
                     if (select) {
                         select.innerHTML = '<option value="">Selecione...</option>';
@@ -1272,7 +1458,6 @@
                 renderCategories();
                 updateCounts();
 
-                // Atualizar select
                 const select = document.getElementById('prodCategory');
                 if (select) {
                     select.innerHTML = '<option value="">Selecione...</option>';
@@ -1447,25 +1632,30 @@
             const tbody = document.getElementById('productsTableBody');
             if (produtos.length === 0) {
                 tbody.innerHTML =
-                    `<tr><td colspan="7" style="text-align:center;color:rgba(255,255,255,0.1);padding:2rem;">Nenhum produto cadastrado</td></tr>`;
+                    `<tr><td colspan="8" style="text-align:center;color:rgba(255,255,255,0.1);padding:2rem;">Nenhum produto cadastrado</td></tr>`;
                 return;
             }
-            tbody.innerHTML = produtos.map(p => `
-                        <tr>
-                            <td style="color:rgba(255,255,255,0.2);">${p.id}</td>
-                            <td><img class="product-thumb" src="${p.imagem || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23111%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23333%22 font-size=%2212%22%3EBMJ%3C/text%3E%3C/svg%3E'}" alt="${p.nome}" /></td>
-                            <td><strong style="color:#ffffff;">${p.nome}</strong></td>
-                            <td style="color:rgba(255,255,255,0.3);">${p.categoria}</td>
-                            <td style="color:#ffffff;font-weight:600;">${p.preco} MZN</td>
-                            <td><span class="status ${p.disponivel ? 'active' : 'inactive'}">${p.disponivel ? 'Disponível' : 'Indisponível'}</span></td>
-                            <td style="text-align:right;">
-                                <div class="actions">
-                                    <button class="edit" onclick="editProduct(${p.id})"><i class="fas fa-pen"></i></button>
-                                    <button class="delete" onclick="eliminarProduto(${p.id})"><i class="fas fa-trash"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                    `).join('');
+            tbody.innerHTML = produtos.map(p => {
+                const sizes = p.tamanhos || [];
+                const sizeText = sizes.map(s => `${s.tamanho}:${s.quantidade}`).join(', ');
+                return `
+                            <tr>
+                                <td style="color:rgba(255,255,255,0.2);">${p.id}</td>
+                                <td><img class="product-thumb" src="${p.imagem || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23111%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23333%22 font-size=%2212%22%3EBMJ%3C/text%3E%3C/svg%3E'}" alt="${p.nome}" /></td>
+                                <td><strong style="color:#ffffff;">${p.nome}</strong></td>
+                                <td style="color:rgba(255,255,255,0.3);">${p.categoria}</td>
+                                <td style="color:#ffffff;font-weight:600;">${p.preco} MZN</td>
+                                <td style="color:rgba(255,255,255,0.5);font-size:0.75rem;">${sizeText || '—'}</td>
+                                <td><span class="status ${p.disponivel ? 'active' : 'inactive'}">${p.disponivel ? 'Disponível' : 'Indisponível'}</span></td>
+                                <td style="text-align:right;">
+                                    <div class="actions">
+                                        <button class="edit" onclick="editProduct(${p.id})"><i class="fas fa-pen"></i></button>
+                                        <button class="delete" onclick="eliminarProduto(${p.id})"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+            }).join('');
         }
 
         function renderCategories() {
@@ -1563,6 +1753,13 @@
             document.getElementById('prodDesc').value = p.descricao || '';
             document.getElementById('prodAvailable').value = p.disponivel ? 'true' : 'false';
 
+            // Carregar tamanhos
+            if (p.tamanhos && p.tamanhos.length > 0) {
+                setTamanhos(p.tamanhos);
+            } else {
+                setTamanhos([{ tamanho: 'M', quantidade: 0 }]);
+            }
+
             uploadedImages = p.imagens || (p.imagem ? [p.imagem] : []);
             renderPreviews();
 
@@ -1589,6 +1786,7 @@
             const edicao = document.getElementById('prodEdition').value.trim();
             const descricao = document.getElementById('prodDesc').value.trim();
             const disponivel = document.getElementById('prodAvailable').value === 'true';
+            const tamanhos = getTamanhos();
 
             if (!nome || !categoria || !preco) {
                 alert('Preencha os campos obrigatórios: Nome, Categoria e Preço.');
@@ -1597,6 +1795,13 @@
 
             if (uploadedImages.length === 0) {
                 alert('Faça upload de pelo menos uma imagem para o produto.');
+                return;
+            }
+
+            // Verificar se todos os tamanhos têm quantidade definida
+            const tamanhosInvalidos = tamanhos.filter(s => s.quantidade < 0);
+            if (tamanhosInvalidos.length > 0) {
+                alert('As quantidades não podem ser negativas.');
                 return;
             }
 
@@ -1612,6 +1817,7 @@
                 edicao,
                 descricao,
                 disponivel,
+                tamanhos: tamanhos,
                 created_at: new Date().toISOString()
             };
 
@@ -1637,6 +1843,7 @@
                 this.reset();
                 uploadedImages = [];
                 renderPreviews();
+                setTamanhos([{ tamanho: 'M', quantidade: 0 }]);
                 navigateTo('products');
             }
         });
@@ -1649,6 +1856,7 @@
             uploadedImages = [];
             renderPreviews();
             document.getElementById('createProductForm').reset();
+            setTamanhos([{ tamanho: 'M', quantidade: 0 }]);
             document.querySelector('#page-create-product h2').textContent = 'Criar Produto';
             document.querySelector('#page-create-product .page-sub').textContent =
                 'Preencha os dados e faça upload das imagens';
@@ -1750,4 +1958,4 @@
     </script>
 
 </body>
-</html>
+</html>8

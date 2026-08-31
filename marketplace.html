@@ -586,7 +586,7 @@
         }
 
         /* ============================================================
-                   POP-UP DE ENCOMENDA (GLASSMORPHISM)
+                   POP-UP DE ENCOMENDA (COM TAMANHOS)
                    ============================================================ */
         .order-popup-overlay {
             position: fixed;
@@ -627,6 +627,19 @@
             width: 100%;
             box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
             position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .order-popup::-webkit-scrollbar {
+            width: 3px;
+        }
+        .order-popup::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .order-popup::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
         }
 
         .order-popup .close-popup {
@@ -1011,7 +1024,7 @@
     </div>
 
     <!-- ============================================================
-    POP-UP DE ENCOMENDA (GLASSMORPHISM)
+    POP-UP DE ENCOMENDA (COM TAMANHOS)
     ============================================================ -->
     <div class="order-popup-overlay" id="orderPopup">
         <div class="order-popup">
@@ -1022,6 +1035,14 @@
             <div class="product-summary" id="orderSummary">
                 <span class="ps-name">Produto</span>
                 <span class="ps-price">0 MZN</span>
+            </div>
+
+            <!-- ===== SELETOR DE TAMANHO ===== -->
+            <div class="form-group">
+                <label>Tamanho *</label>
+                <select id="orderSize" required>
+                    <option value="">Selecione um tamanho</option>
+                </select>
             </div>
 
             <form id="orderForm">
@@ -1106,6 +1127,14 @@
         const listView = document.getElementById('productListView');
         const detailPage = document.getElementById('detailPage');
         const detailActions = document.getElementById('detailActions');
+        const sizeSelect = document.getElementById('orderSize');
+
+        // ============================================================
+        // TAMANHOS DISPONÍVEIS (fallback)
+        // ============================================================
+        const TAMANHOS_PADRAO = [
+            'XS', 'S', 'S-M', 'M', 'M-L', 'L', 'L-X', 'X', 'X-XS'
+        ];
 
         // ============================================================
         // LIKES (localStorage)
@@ -1245,21 +1274,58 @@
         });
 
         // ============================================================
-        // POP-UP DE ENCOMENDA
+        // POP-UP DE ENCOMENDA COM TAMANHOS
         // ============================================================
         const orderPopup = document.getElementById('orderPopup');
         const closeOrderPopup = document.getElementById('closeOrderPopup');
         const orderForm = document.getElementById('orderForm');
 
         function abrirPopupEncomenda(produto) {
+            // Atualizar resumo do produto
             document.getElementById('orderSummary').innerHTML = `
                         <span class="ps-name">${produto.nome}</span>
                         <span class="ps-price">${produto.preco} MZN</span>
                     `;
+
+            // ===== PREENCHER TAMANHOS =====
+            sizeSelect.innerHTML = '<option value="">Selecione um tamanho</option>';
+
+            // Verificar se o produto tem tamanhos definidos
+            let tamanhosDisponiveis = [];
+
+            if (produto.tamanhos && Array.isArray(produto.tamanhos) && produto.tamanhos.length > 0) {
+                // Usar tamanhos do produto
+                tamanhosDisponiveis = produto.tamanhos.filter(s => s.quantidade > 0);
+            } else {
+                // Fallback: criar tamanhos padrão com stock infinito
+                tamanhosDisponiveis = TAMANHOS_PADRAO.map(t => ({
+                    tamanho: t,
+                    quantidade: 999
+                }));
+            }
+
+            if (tamanhosDisponiveis.length === 0) {
+                sizeSelect.innerHTML = '<option value="">Produto sem estoque</option>';
+                sizeSelect.disabled = true;
+            } else {
+                tamanhosDisponiveis.forEach(s => {
+                    const qtd = s.quantidade || 0;
+                    const label = qtd > 0 ?
+                        `${s.tamanho} (${qtd} disponíveis)` :
+                        `${s.tamanho} (esgotado)`;
+                    const disabled = qtd <= 0 ? 'disabled' : '';
+                    sizeSelect.innerHTML +=
+                        `<option value="${s.tamanho}" ${disabled}>${label}</option>`;
+                });
+                sizeSelect.disabled = false;
+            }
+
+            // Guardar produto atual
+            orderPopup.dataset.produtoId = produto.id;
+
+            // Abrir popup
             orderPopup.classList.add('active');
             document.body.style.overflow = 'hidden';
-            // Guardar produto atual para referência
-            orderPopup.dataset.produtoId = produto.id;
         }
 
         closeOrderPopup.addEventListener('click', () => {
@@ -1275,7 +1341,7 @@
         });
 
         // ============================================================
-        // SUBMETER ENCOMENDA
+        // SUBMETER ENCOMENDA COM TAMANHO
         // ============================================================
         orderForm.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -1287,6 +1353,7 @@
             const bairro = document.getElementById('orderBairro').value.trim();
             const endereco = document.getElementById('orderEndereco').value.trim();
             const obs = document.getElementById('orderObs').value.trim();
+            const tamanho = document.getElementById('orderSize').value;
             const produtoId = orderPopup.dataset.produtoId;
 
             if (!nome || !telefone || !cidade || !bairro || !endereco) {
@@ -1294,10 +1361,24 @@
                 return;
             }
 
+            if (!tamanho) {
+                alert('Selecione um tamanho disponível.');
+                return;
+            }
+
             const produto = produtos.find(p => p.id == produtoId);
             if (!produto) {
                 alert('Produto não encontrado.');
                 return;
+            }
+
+            // Verificar stock
+            if (produto.tamanhos && Array.isArray(produto.tamanhos)) {
+                const sizeStock = produto.tamanhos.find(s => s.tamanho === tamanho);
+                if (sizeStock && sizeStock.quantidade <= 0) {
+                    alert('Este tamanho está esgotado. Por favor, selecione outro.');
+                    return;
+                }
             }
 
             // Preparar dados da encomenda
@@ -1311,18 +1392,18 @@
                 observacoes: obs || null,
                 produto: produto.nome,
                 produto_id: produto.id,
+                tamanho: tamanho,
                 total: produto.preco,
                 status: 'pendente',
                 data: new Date().toISOString().split('T')[0]
             };
 
-            // Desabilitar botão para evitar duplo clique
+            // Desabilitar botão
             const submitBtn = document.getElementById('submitOrderBtn');
             submitBtn.disabled = true;
             submitBtn.textContent = 'A enviar...';
 
             try {
-                // Salvar no Supabase
                 const { data, error } = await supabaseClient
                     .from('encomendas')
                     .insert([encomendaData])
@@ -1330,7 +1411,6 @@
 
                 if (error) throw error;
 
-                // Sucesso
                 alert('✅ Encomenda realizada com sucesso!\n\nAguarde a confirmação da BMJ.');
                 orderPopup.classList.remove('active');
                 document.body.style.overflow = '';
@@ -1338,10 +1418,10 @@
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Confirmar Encomenda';
 
-                // Opcional: enviar também via WhatsApp
+                // WhatsApp
                 const numero = '258843927722';
                 const texto =
-                    `Olá BMJ! Gostaria de fazer uma encomenda:\n\n• Produto: ${produto.nome}\n• Preço: ${produto.preco} MZN\n\nDados do cliente:\n• Nome: ${nome}\n• Telefone: ${telefone}\n• Cidade: ${cidade}\n• Bairro: ${bairro}\n• Endereço: ${endereco}\n${obs ? '• Observações: ' + obs : ''}\n\nAguardo confirmação.`;
+                    `Olá BMJ! Gostaria de fazer uma encomenda:\n\n• Produto: ${produto.nome}\n• Tamanho: ${tamanho}\n• Preço: ${produto.preco} MZN\n\nDados do cliente:\n• Nome: ${nome}\n• Telefone: ${telefone}\n• Cidade: ${cidade}\n• Bairro: ${bairro}\n• Endereço: ${endereco}\n${obs ? '• Observações: ' + obs : ''}\n\nAguardo confirmação.`;
                 window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank');
 
             } catch (error) {
