@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+    </script>
     <style>
         /* ============================================================
                    RESET & BASE
@@ -930,23 +932,21 @@
     </section>
 
     <!-- ============================================================
-    FEEDBACKS — APENAS FEEDBACKS REAIS (SEM EXEMPLOS)
+    FEEDBACKS — INTEGRADOS COM SUPABASE
     ============================================================ -->
     <section class="feedback-section" id="feedbackSection">
         <h2 class="section-title">FEEDBACKS</h2>
         <p class="sub-title">O que a nossa comunidade diz sobre a BMJ</p>
 
-        <!-- ===== LISTA DE FEEDBACKS REAIS ===== -->
         <div class="feedback-list" id="feedbackList">
             <!-- Os feedbacks serão inseridos via JavaScript -->
         </div>
 
-        <!-- ===== BOTÃO PARA ABRIR POP-UP ===== -->
         <button class="btn-feedback" id="openFeedbackBtn">Deixar feedback</button>
     </section>
 
     <!-- ============================================================
-    POP-UP DE FEEDBACK (fundo transparente 75%)
+    POP-UP DE FEEDBACK
     ============================================================ -->
     <div class="popup-overlay" id="feedbackPopup">
         <div class="popup-content">
@@ -954,9 +954,9 @@
             <h2>Deixar feedback</h2>
             <p class="popup-sub">A sua opinião é importante para nós</p>
             <form class="feedback-form" id="popupFeedbackForm">
-                <input type="text" placeholder="Seu nome" required />
-                <input type="email" placeholder="Seu email (opcional)" />
-                <textarea placeholder="Escreva o seu feedback sobre a BMJ..." required></textarea>
+                <input type="text" id="fbName" placeholder="Seu nome" required />
+                <input type="email" id="fbEmail" placeholder="Seu email (opcional)" />
+                <textarea id="fbMessage" placeholder="Escreva o seu feedback sobre a BMJ..." required></textarea>
                 <button type="submit" class="btn-submit">Enviar feedback</button>
             </form>
         </div>
@@ -992,35 +992,89 @@
         <i class="fab fa-whatsapp"></i>
     </a>
 
-    <!-- ===== SCRIPT ===== -->
+    <!-- ============================================================
+    SCRIPT — SUPABASE (APENAS UMA VEZ)
+    ============================================================ -->
     <script>
         // ============================================================
-        // FEEDBACKS REAIS (armazenados localmente)
+        // SUPABASE CONFIG (declarado uma única vez)
+        // ============================================================
+        const SUPABASE_URL = 'https://ngtibaqbiafoyobmtxjh.supabase.co';
+        const SUPABASE_PUBLIC_KEY = 'sb_publishable_hxwMDJQFlLn22OfO-c6K_w_uBrTgT6g';
+
+        let supabaseClient;
+
+        if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY);
+        } else {
+            // Fallback para caso o script não carregue
+            supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY);
+        }
+
+        // ============================================================
+        // VARIÁVEIS
         // ============================================================
         let feedbacks = [];
 
-        // ===== CARREGAR FEEDBACKS DO LOCALSTORAGE =====
-        function loadFeedbacks() {
-            const stored = localStorage.getItem('bmjFeedbacks');
-            if (stored) {
-                try {
-                    feedbacks = JSON.parse(stored);
-                } catch (e) {
-                    feedbacks = [];
-                }
+        // ============================================================
+        // CARREGAR FEEDBACKS DO SUPABASE
+        // ============================================================
+        async function carregarFeedbacks() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('feedbacks')
+                    .select('*')
+                    .order('id', { ascending: false });
+
+                if (error) throw error;
+
+                feedbacks = data || [];
+                renderFeedbacks();
+            } catch (error) {
+                console.error('Erro ao carregar feedbacks:', error);
+                feedbacks = [];
+                renderFeedbacks();
             }
-            renderFeedbacks();
         }
 
-        // ===== SALVAR FEEDBACKS NO LOCALSTORAGE =====
-        function saveFeedbacks() {
-            localStorage.setItem('bmjFeedbacks', JSON.stringify(feedbacks));
+        // ============================================================
+        // SALVAR FEEDBACK NO SUPABASE
+        // ============================================================
+        async function salvarFeedback(nome, mensagem) {
+            try {
+                const hoje = new Date().toISOString().split('T')[0];
+
+                const { data, error } = await supabaseClient
+                    .from('feedbacks')
+                    .insert([{
+                        nome: nome,
+                        mensagem: mensagem,
+                        data: hoje
+                    }])
+                    .select();
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    feedbacks.unshift(data[0]);
+                    renderFeedbacks();
+                }
+
+                return data ? data[0] : null;
+            } catch (error) {
+                console.error('Erro ao salvar feedback:', error);
+                alert('Erro ao enviar feedback. Tente novamente.');
+                return null;
+            }
         }
 
-        // ===== RENDERIZAR FEEDBACKS NA TELA =====
+        // ============================================================
+        // RENDERIZAR FEEDBACKS NA TELA
+        // ============================================================
         function renderFeedbacks() {
             const list = document.getElementById('feedbackList');
-            if (feedbacks.length === 0) {
+
+            if (!feedbacks || feedbacks.length === 0) {
                 list.innerHTML = `
                             <div style="text-align:center; color: rgba(255,255,255,0.2); padding: 2rem 0; font-size: 0.9rem;">
                                 ⚡ Nenhum feedback ainda. Seja o primeiro!
@@ -1032,31 +1086,13 @@
             list.innerHTML = feedbacks.map(fb => `
                         <div class="feedback-item">
                             <div>
-                                <span class="fb-name">${fb.name}</span>
-                                <span class="fb-date">${fb.date}</span>
+                                <span class="fb-name">${fb.nome || 'Anônimo'}</span>
+                                <span class="fb-date">${fb.data || ''}</span>
                             </div>
-                            <div class="fb-text">${fb.text}</div>
-                            <div class="fb-stars">${'★'.repeat(fb.stars || 5)}</div>
+                            <div class="fb-text">${fb.mensagem}</div>
+                            <div class="fb-stars">${'★'.repeat(5)}</div>
                         </div>
                     `).join('');
-        }
-
-        // ===== ADICIONAR NOVO FEEDBACK =====
-        function addFeedback(name, text) {
-            const now = new Date();
-            const date = now.toLocaleDateString('pt-PT', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric'
-            });
-            feedbacks.push({
-                name: name,
-                text: text,
-                date: date,
-                stars: 5
-            });
-            saveFeedbacks();
-            renderFeedbacks();
         }
 
         // ============================================================
@@ -1084,23 +1120,40 @@
             }
         });
 
-        popupForm.addEventListener('submit', function(e) {
+        // ============================================================
+        // SUBMETER FEEDBACK
+        // ============================================================
+        popupForm.addEventListener('submit', async function(e) {
             e.preventDefault();
-            const name = this.querySelector('input[type="text"]').value.trim();
-            const text = this.querySelector('textarea').value.trim();
 
-            if (name && text) {
-                addFeedback(name, text);
+            const name = document.getElementById('fbName').value.trim();
+            const message = document.getElementById('fbMessage').value.trim();
+
+            if (!name || !message) {
+                alert('Por favor, preencha o nome e o feedback.');
+                return;
+            }
+
+            const submitBtn = this.querySelector('.btn-submit');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'A enviar...';
+
+            const result = await salvarFeedback(name, message);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Enviar feedback';
+
+            if (result) {
                 alert('Obrigado pelo seu feedback! 🙏');
                 this.reset();
                 popup.classList.remove('active');
                 document.body.style.overflow = '';
-            } else {
-                alert('Por favor, preencha o nome e o feedback.');
             }
         });
 
-        // ===== ESCONDER SLIDESHOW AO SCROLLAR PARA OS PRODUTOS =====
+        // ============================================================
+        // ESCONDER SLIDESHOW AO SCROLLAR PARA OS PRODUTOS
+        // ============================================================
         const slideshowBg = document.getElementById('slideshowBg');
         const watermarkLogo = document.getElementById('watermarkLogo');
         const productsSection = document.getElementById('products');
@@ -1121,8 +1174,10 @@
 
         observer.observe(productsSection);
 
-        // ===== CARREGAR FEEDBACKS AO INICIAR =====
-        loadFeedbacks();
+        // ============================================================
+        // INICIAR — CARREGAR FEEDBACKS
+        // ============================================================
+        carregarFeedbacks();
     </script>
 
 </body>
